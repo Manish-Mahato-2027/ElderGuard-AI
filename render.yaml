@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: elderguard-ai
+    runtime: python
+    plan: free
+    buildCommand: python -m pip install -r requirements.txt && python -m compileall -q app.py model.py test_app.py && python -m unittest -v test_app.py
+    startCommand: python app.py
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: HOST
+        value: 0.0.0.0
+      - key: ELDERGUARD_DB
+        value: /tmp/elderguard.db

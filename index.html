@@ -1,0 +1,1382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ElderGuard AI</title>
+  <style>
+    :root {
+      --navy: #18333d;
+      --teal: #0d8b83;
+      --teal-dark: #08736c;
+      --cream: #f6f8f5;
+      --card: #ffffff;
+      --text: #1d3037;
+      --muted: #6d7d81;
+      --line: #dde7e4;
+      --red: #cf4b46;
+      --amber: #d99a2b;
+      --green: #3a9d73;
+      --shadow: 0 14px 36px rgba(31, 69, 75, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+      color: var(--text);
+      background: var(--cream);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { min-height: 100vh; }
+    .topbar {
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 42px;
+      background: rgba(255,255,255,.96);
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; color: var(--navy); }
+    .brandMark {
+      width: 42px; height: 42px; border-radius: 50%;
+      display: grid; place-items: center;
+      color: white; background: var(--teal);
+      box-shadow: 0 8px 18px rgba(13,139,131,.22);
+      font-size: 20px;
+    }
+    .statusPill {
+      display: flex; align-items: center; gap: 8px;
+      border: 1px solid var(--line); border-radius: 999px;
+      padding: 8px 13px; color: var(--muted); background: #fff;
+    }
+    .statusPill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    main { max-width: 1280px; margin: 0 auto; padding: 28px 42px 48px; }
+    .hero {
+      min-height: 220px;
+      display: grid;
+      grid-template-columns: 1.35fr .65fr;
+      overflow: hidden;
+      border-radius: 22px;
+      background: #1a4e53;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+    .heroCopy { padding: 34px 38px; color: white; align-self: center; }
+    .eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 800; color: #bfe0dc; }
+    h1 { margin: 8px 0 8px; font-size: clamp(28px, 4vw, 44px); line-height: 1.08; }
+    .heroCopy p { max-width: 550px; margin: 10px 0 22px; color: #dcebea; }
+    .heroImage {
+      min-height: 220px;
+      background:
+        linear-gradient(90deg, #1a4e53 0%, rgba(26,78,83,.05) 55%),
+        url("https://images.unsplash.com/photo-1576765608866-5b51046473be?auto=format&fit=crop&w=900&q=85") center/cover;
+    }
+    .primaryButton, .secondaryButton, .cameraButton {
+      border: 0; border-radius: 10px; padding: 12px 18px; font-weight: 750;
+      transition: .18s ease;
+    }
+    .primaryButton { background: var(--teal); color: white; }
+    .primaryButton:hover { background: var(--teal-dark); transform: translateY(-1px); }
+    .secondaryButton { background: #edf4f2; color: var(--navy); }
+    .sos {
+      border: 0; border-radius: 12px; padding: 12px 20px;
+      background: var(--red); color: white; font-weight: 800;
+      box-shadow: 0 8px 18px rgba(207,75,70,.22);
+    }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, .55fr); gap: 24px; }
+    .leftColumn, .rightColumn { display: grid; gap: 24px; align-content: start; }
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(214,226,223,.9);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(31,69,75,.06);
+    }
+    .cardHeader { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+    .cardHeader h2, .card h2 { margin: 0; color: var(--navy); font-size: 20px; }
+    .liveBadge {
+      color: var(--teal-dark); background: #e7f5f2;
+      border-radius: 999px; padding: 6px 10px; font-size: 12px; font-weight: 800;
+    }
+    .cameraShell {
+      position: relative; width: 100%; min-height: 260px;
+      overflow: hidden; border-radius: 14px;
+      background: linear-gradient(135deg, #e7efed, #f7faf9);
+      display: grid; place-items: center;
+    }
+    .cameraShell.hasCamera { background: #10191b; }
+    #camera, #overlay { width: 100%; height: 100%; max-height: 430px; object-fit: cover; }
+    #camera { display: block; }
+    #overlay { position: absolute; inset: 0; pointer-events: none; }
+    .cameraPlaceholder { text-align: center; color: var(--muted); padding: 28px; }
+    .cameraIcon {
+      width: 64px; height: 64px; margin: 0 auto 12px;
+      border-radius: 50%; display: grid; place-items: center;
+      background: white; color: var(--teal); font-size: 26px;
+      box-shadow: var(--shadow);
+    }
+    .cameraActions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+    .cameraButton { background: var(--navy); color: white; }
+    .cameraButton.stop { background: var(--red); }
+    .recordActions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .recordActions button { border: 0; border-radius: 9px; padding: 9px 12px; font-weight: 750; }
+    #recordButton { background: #f8e9e8; color: var(--red); }
+    #recordButton.active { background: var(--red); color: white; }
+    #downloadRecording { background: #edf4f2; color: var(--navy); }
+    #downloadRecording:disabled { opacity: .45; cursor: not-allowed; }
+    #cameraStatus { color: var(--muted); font-weight: 750; }
+    #cameraStatus.ok { color: var(--green); }
+    #cameraStatus.warn { color: var(--red); }
+    .matchResult {
+      display: none; margin-top: 10px; padding: 10px 12px;
+      border: 1px solid var(--line); border-radius: 10px;
+      color: var(--navy); background: var(--card); font-size: 13px; font-weight: 700;
+    }
+    .matchResult.visible { display: block; }
+    #uploadedPhoto, #uploadedVideo { width: 100%; height: 100%; max-height: 430px; object-fit: contain; }
+    .uploadActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .uploadActions label, .uploadActions button {
+      display: inline-flex; align-items: center; gap: 7px;
+      border: 1px solid var(--line); border-radius: 9px;
+      padding: 9px 12px; background: var(--card); color: var(--navy);
+      font-size: 13px; font-weight: 750; cursor: pointer;
+    }
+    .uploadActions input { display: none; }
+    .uploadActions button { border: 1px solid var(--line); }
+    .checksGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .checkSection { border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .checkSection h3 { margin: 0 0 12px; font-size: 16px; color: var(--navy); }
+    .fieldRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    label { display: block; color: var(--muted); font-size: 12px; font-weight: 750; }
+    input {
+      width: 100%; margin-top: 5px; border: 1px solid var(--line);
+      border-radius: 8px; padding: 9px 10px; color: var(--text); background: #fbfcfb;
+    }
+    .checkSection .primaryButton, .checkSection .secondaryButton { width: 100%; margin-top: 12px; }
+    #out { min-height: 24px; margin: 14px 0 0; color: var(--teal-dark); font-weight: 750; }
+    .metricImage {
+      height: 105px; border-radius: 14px; margin-bottom: 14px;
+      background:
+        linear-gradient(90deg, rgba(24,51,61,.72), rgba(24,51,61,.12)),
+        url("https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=700&q=85") center 42%/cover;
+    }
+    .alertList { max-height: 410px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+    .alertList li {
+      display: flex; gap: 10px; align-items: flex-start;
+      border-bottom: 1px solid var(--line); padding: 13px 2px;
+      color: var(--text);
+    }
+    .alertList li:last-child { border-bottom: 0; }
+    .alertDot { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); margin-top: 7px; }
+    .alertList li.urgent .alertDot { background: var(--red); }
+    .alertTime { display: block; color: var(--muted); font-size: 12px; }
+    .emptyAlerts { color: var(--muted); text-align: center; padding: 24px 8px; }
+    .historyCard { grid-column: 1 / -1; }
+    .historyToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .historyToolbar button { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: white; color: var(--navy); font-weight: 750; }
+    .historyTableWrap { max-height: 260px; overflow: auto; border-top: 1px solid var(--line); }
+    .historyTable { width: 100%; border-collapse: collapse; }
+    .historyTable th, .historyTable td { text-align: left; padding: 11px 8px; border-bottom: 1px solid var(--line); }
+    .historyTable th { color: var(--muted); font-size: 12px; }
+    .historyTable td { font-size: 14px; }
+    .historyType { display: inline-block; border-radius: 999px; background: #edf4f2; color: var(--teal-dark); padding: 4px 8px; font-size: 12px; font-weight: 750; }
+    @media (max-width: 900px) {
+      .topbar { padding: 0 20px; }
+      main { padding: 20px; }
+      .hero { grid-template-columns: 1fr; }
+      .heroImage { min-height: 180px; background-position: center 35%; }
+      .heroCopy { padding: 28px; }
+      .grid { grid-template-columns: 1fr; }
+      .checksGrid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .statusPill { display: none; }
+      main { padding: 12px; }
+      .topbar { height: 64px; }
+      .heroCopy { padding: 24px 20px; }
+      .heroImage { min-height: 150px; }
+      .fieldRow { grid-template-columns: 1fr; }
+      .cameraActions { align-items: stretch; flex-direction: column; }
+    }
+    :root {
+      color-scheme: dark;
+      --navy: #d7ffe5;
+      --teal: #6dff9b;
+      --teal-dark: #4de986;
+      --cream: #050a08;
+      --card: #0b1410;
+      --text: #d3e8da;
+      --muted: #829b8b;
+      --line: #1d3829;
+      --red: #ff5263;
+      --amber: #ffd166;
+      --green: #6dff9b;
+      --shadow: 0 12px 38px rgba(0, 0, 0, .35);
+    }
+    body {
+      font-family: "Cascadia Code", "Consolas", monospace;
+      background-color: var(--cream);
+      background-image:
+        linear-gradient(rgba(67, 255, 133, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(67, 255, 133, .035) 1px, transparent 1px),
+        radial-gradient(ellipse at 50% -15%, #143520 0%, #050a08 55%);
+      background-size: 32px 32px, 32px 32px, auto;
+    }
+    .topbar {
+      background: rgba(5, 12, 8, .94);
+      border-bottom-color: #244631;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, .25);
+    }
+    .brand { color: #e0ffe8; letter-spacing: .04em; }
+    .brandMark {
+      border-radius: 10px;
+      color: #06120a;
+      background: var(--teal);
+      box-shadow: 0 0 20px rgba(109, 255, 155, .3);
+    }
+    .statusPill {
+      border-color: #285138;
+      color: var(--teal);
+      background: #0b1810;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: .08em;
+    }
+    .statusPill::before { box-shadow: 0 0 10px var(--green); animation: statusPulse 1.8s infinite; }
+    @keyframes statusPulse { 50% { box-shadow: 0 0 2px var(--green); opacity: .6; } }
+    .hero {
+      border: 1px solid #285138;
+      border-radius: 14px;
+      background:
+        linear-gradient(rgba(5, 15, 8, .86), rgba(5, 15, 8, .86)),
+        repeating-linear-gradient(0deg, transparent 0 25px, rgba(109,255,155,.1) 26px),
+        #07110a;
+      box-shadow: 0 0 28px rgba(62, 255, 130, .08), var(--shadow);
+    }
+    .heroCopy { color: #e4ffeb; }
+    .eyebrow { color: var(--teal); }
+    .heroCopy p { color: #a4c4ae; }
+    .heroImage {
+      filter: brightness(.48) saturate(.55) hue-rotate(65deg);
+      opacity: .78;
+      background-image:
+        linear-gradient(90deg, #07110a 0%, rgba(7,17,10,.12) 65%),
+        url("https://images.unsplash.com/photo-1576765608866-5b51046473be?auto=format&fit=crop&w=900&q=85");
+    }
+    .card, .checkSection {
+      border-color: #1d3829;
+      border-radius: 12px;
+      background: rgba(9, 18, 13, .96);
+      box-shadow: inset 0 1px rgba(109,255,155,.035), var(--shadow);
+    }
+    .cardHeader h2, .card h2, .checkSection h3 { color: #dcffe5; }
+    .liveBadge, .historyType {
+      color: var(--teal);
+      background: #10251a;
+      border: 1px solid #244c31;
+      letter-spacing: .06em;
+    }
+    .cameraShell {
+      border: 1px solid #21412d;
+      background: linear-gradient(135deg, #0d1b12, #07100b);
+    }
+    .cameraShell.hasCamera { border-color: var(--teal); box-shadow: 0 0 18px rgba(109,255,155,.12); }
+    .cameraPlaceholder { color: var(--muted); }
+    .cameraIcon {
+      color: var(--teal);
+      border: 1px solid #285138;
+      background: #0b1810;
+      box-shadow: 0 0 22px rgba(109,255,155,.12);
+    }
+    .primaryButton, .cameraButton {
+      color: #06120a;
+      background: var(--teal);
+      border-radius: 8px;
+      box-shadow: 0 0 14px rgba(109,255,155,.13);
+    }
+    .primaryButton:hover, .cameraButton:hover { background: #91ffb1; }
+    .secondaryButton {
+      color: var(--teal);
+      border: 1px solid #285138;
+      background: #0c1a11;
+    }
+    .sos { border-radius: 8px; box-shadow: 0 0 16px rgba(255,82,99,.24); }
+    input {
+      color: #d7ffe5;
+      border-color: #244631;
+      border-radius: 7px;
+      background: #07100b;
+    }
+    input:focus { outline: 1px solid var(--teal); box-shadow: 0 0 12px rgba(109,255,155,.16); }
+    label { color: #9ab2a0; }
+    #out { color: var(--teal); }
+    .metricImage {
+      filter: saturate(.55) hue-rotate(60deg);
+      border: 1px solid #244631;
+    }
+    .alertList li, .historyTable td { color: #cde2d3; }
+    .alertTime, .historyTable th { color: var(--muted); }
+    .alertList li, .historyTable th, .historyTable td { border-color: #1d3829; }
+    .historyToolbar button, #downloadRecording {
+      color: var(--teal);
+      border-color: #285138;
+      background: #0c1a11;
+    }
+    #recordButton { color: #ff7b88; background: #281116; }
+    #recordButton.active { color: white; background: var(--red); }
+    #cameraStatus { color: #a2b9a8; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+    }
+    :root {
+      color-scheme: light;
+      --navy: #183b5b;
+      --teal: #1677c8;
+      --teal-dark: #105fa3;
+      --cream: #f2f7fc;
+      --card: #ffffff;
+      --text: #203449;
+      --muted: #64788b;
+      --line: #d9e5ef;
+      --red: #d94b55;
+      --amber: #d59322;
+      --green: #23885c;
+      --shadow: 0 12px 32px rgba(27, 67, 104, .09);
+    }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background-color: var(--cream);
+      background-image:
+        radial-gradient(ellipse at 50% -20%, #ffffff 0%, transparent 65%),
+        linear-gradient(135deg, #f3f8fd, #edf4fa);
+      background-size: auto;
+    }
+    .topbar {
+      background: rgba(255,255,255,.96);
+      border-bottom-color: var(--line);
+      box-shadow: 0 4px 20px rgba(27,67,104,.05);
+    }
+    .brand { color: var(--navy); letter-spacing: 0; }
+    .brandMark {
+      border-radius: 12px;
+      color: white;
+      background: linear-gradient(145deg, #268de0, #126bb5);
+      box-shadow: 0 7px 16px rgba(22,119,200,.22);
+    }
+    .statusPill {
+      border-color: var(--line);
+      color: #42627c;
+      background: #f6faff;
+      letter-spacing: 0;
+    }
+    .statusPill::before { box-shadow: 0 0 8px rgba(35,136,92,.35); }
+    .hero {
+      border: 1px solid #cfe0ee;
+      border-radius: 20px;
+      background: linear-gradient(120deg, #123b61, #1677c8);
+      box-shadow: 0 14px 34px rgba(25,92,145,.16);
+    }
+    .heroCopy { color: white; }
+    .eyebrow { color: #b7ddff; }
+    .heroCopy p { color: #e2f1ff; }
+    .heroImage {
+      filter: none;
+      opacity: 1;
+      background-image:
+        linear-gradient(90deg, #1677c8 0%, rgba(22,119,200,.5) 35%, rgba(22,119,200,.05) 82%),
+        url("https://images.unsplash.com/photo-1584515933487-779824d29309?auto=format&fit=crop&w=900&q=85");
+      background-position: center;
+      background-size: cover;
+    }
+    .card, .checkSection {
+      border-color: var(--line);
+      border-radius: 16px;
+      background: var(--card);
+      box-shadow: 0 8px 24px rgba(27,67,104,.055);
+    }
+    .cardHeader h2, .card h2, .checkSection h3 { color: var(--navy); }
+    .liveBadge, .historyType {
+      color: #145f9b;
+      background: #eaf4fd;
+      border: 1px solid #d5e9f8;
+      letter-spacing: .03em;
+    }
+    .cameraShell {
+      border-color: #d5e2ed;
+      background: linear-gradient(135deg, #edf5fb, #f8fbfe);
+    }
+    .cameraShell.hasCamera { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(22,119,200,.12); }
+    .cameraPlaceholder { color: var(--muted); }
+    .cameraIcon {
+      color: var(--teal);
+      border-color: #d5e9f8;
+      background: #ffffff;
+      box-shadow: 0 8px 22px rgba(27,67,104,.1);
+    }
+    .primaryButton, .cameraButton {
+      color: white;
+      background: linear-gradient(135deg, #2388d1, #126bb5);
+      border-radius: 9px;
+      box-shadow: 0 5px 13px rgba(22,119,200,.16);
+    }
+    .primaryButton:hover, .cameraButton:hover { background: #105fa3; }
+    .secondaryButton {
+      color: #145f9b;
+      border: 1px solid #cfe0ee;
+      background: #f2f8fd;
+    }
+    .sos { border-radius: 10px; box-shadow: 0 8px 18px rgba(217,75,85,.2); }
+    input {
+      color: var(--text);
+      border-color: #d3e0eb;
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+    input:focus { outline: 1px solid var(--teal); box-shadow: 0 0 0 3px rgba(22,119,200,.12); }
+    label { color: #5e7387; }
+    #out { color: var(--teal-dark); }
+    .metricImage {
+      filter: none;
+      border-color: var(--line);
+    }
+    .alertList li, .historyTable td { color: var(--text); }
+    .alertTime, .historyTable th { color: var(--muted); }
+    .alertList li, .historyTable th, .historyTable td { border-color: var(--line); }
+    .historyToolbar button, #downloadRecording {
+      color: #145f9b;
+      border-color: #d3e2ef;
+      background: #f4f9fd;
+    }
+    #recordButton { color: #bd3542; background: #fff0f1; }
+    #recordButton.active { color: white; background: var(--red); }
+    #cameraStatus { color: #5f7386; }
+    .featherButton {
+      position: fixed; right: 24px; bottom: 24px; z-index: 30;
+      width: 58px; height: 58px; border: 0; border-radius: 50%;
+      display: grid; place-items: center;
+      color: white; background: var(--teal);
+      box-shadow: 0 12px 28px rgba(22,119,200,.28);
+    }
+    .featherButton svg { width: 24px; height: 24px; }
+    .featherPanel {
+      position: fixed; right: 24px; bottom: 94px; z-index: 31;
+      width: min(360px, calc(100vw - 32px)); max-height: 520px;
+      display: none; flex-direction: column;
+      border: 1px solid var(--line); border-radius: 16px;
+      background: var(--card); box-shadow: 0 18px 48px rgba(16,52,74,.22);
+      overflow: hidden;
+    }
+    .featherPanel.open { display: flex; }
+    .featherHeader {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; color: white; background: var(--teal);
+    }
+    .featherHeader strong { display: flex; align-items: center; gap: 8px; }
+    .featherHeader button {
+      border: 0; padding: 4px; color: white; background: transparent;
+      display: grid; place-items: center;
+    }
+    .featherMessages {
+      height: 300px; overflow-y: auto; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .featherMessage {
+      max-width: 88%; padding: 9px 12px; border-radius: 12px;
+      font-size: 14px; line-height: 1.4;
+    }
+    .featherMessage.assistant { align-self: flex-start; background: #edf4f2; color: var(--text); }
+    .featherMessage.user { align-self: flex-end; color: white; background: var(--teal); }
+    .featherForm { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+    .featherForm input { margin: 0; }
+    .featherForm button {
+      width: 42px; border: 0; border-radius: 8px;
+      display: grid; place-items: center;
+      color: white; background: var(--teal);
+    }
+    @media (max-width: 560px) {
+      .featherButton { right: 16px; bottom: 16px; }
+      .featherPanel { right: 16px; bottom: 86px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brandMark">EG</span>
+        <span>ElderGuard <span style="color:var(--teal)">AI</span></span>
+      </div>
+      <div class="statusPill">System Online</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="heroCopy">
+          <div class="eyebrow">Real-time care monitoring</div>
+          <h1>Safety and dignity,<br>together.</h1>
+          <p>Monitor presence, movement and vital information from one calm, easy-to-use dashboard.</p>
+          <button class="sos" id="sos">Emergency SOS</button>
+        </div>
+        <div class="heroImage" role="img" aria-label="Caregiver supporting an older adult"></div>
+      </section>
+
+      <div class="grid">
+        <div class="leftColumn">
+          <section class="card">
+            <div class="cardHeader">
+              <h2>Human Detection</h2>
+              <span class="liveBadge">LOCAL CAMERA</span>
+            </div>
+            <div class="cameraShell" id="cameraShell">
+              <div class="cameraPlaceholder" id="cameraPlaceholder">
+                <div class="cameraIcon">⌖</div>
+                <strong>Camera preview is off</strong>
+                <div>Start the webcam to begin local person detection</div>
+              </div>
+              <video id="camera" muted autoplay playsinline hidden></video>
+              <img id="uploadedPhoto" alt="Uploaded photo preview" hidden>
+              <video id="uploadedVideo" muted playsinline controls hidden></video>
+              <canvas id="overlay" hidden></canvas>
+            </div>
+            <div class="cameraActions">
+              <span id="cameraStatus">Camera stopped</span>
+              <button class="cameraButton" id="cameraToggle">Start webcam</button>
+            </div>
+            <div class="recordActions">
+              <button id="recordButton" type="button" disabled>● Start recording</button>
+              <button id="downloadRecording" type="button" disabled>Download last recording</button>
+              <span id="recordStatus" style="color:var(--muted);font-size:13px"></span>
+            </div>
+            <div class="uploadActions">
+              <button id="capturePhoto" type="button" disabled><i data-feather="camera"></i> Capture photo</button>
+              <label><i data-feather="image"></i> Upload photo<input id="photoUpload" type="file" accept="image/*"></label>
+              <label><i data-feather="upload"></i> Upload video<input id="videoUpload" type="file" accept="video/*"></label>
+              <label><i data-feather="copy"></i> Compare image/video with webcam<input id="referenceUpload" type="file" accept="image/*,video/*"></label>
+              <button id="matchNow" type="button" disabled><i data-feather="user-check"></i> Compare now</button>
+              <button id="clearMedia" type="button"><i data-feather="x-circle"></i> Clear media</button>
+            </div>
+            <div class="matchResult" id="matchResult" role="status"></div>
+          </section>
+
+          <section class="card">
+            <div class="cardHeader">
+              <h2>Health &amp; Movement Checks</h2>
+              <span class="liveBadge">DEMO</span>
+            </div>
+            <div class="checksGrid">
+              <div class="checkSection">
+                <h3>Movement analysis</h3>
+                <div class="fieldRow">
+                  <label>Impact (g)<input id="peak_g" type="number" value="3.5" step="0.1"></label>
+                  <label>Still (sec)<input id="stillness_s" type="number" value="15"></label>
+                  <label>Body tilt<input id="tilt_deg" type="number" value="80"></label>
+                </div>
+                <button class="primaryButton" id="motion">Check for fall</button>
+              </div>
+              <div class="checkSection">
+                <h3>Vital signs</h3>
+                <div class="fieldRow">
+                  <label>Heart rate<input id="hr" type="number" value="78"></label>
+                  <label>Oxygen %<input id="spo2" type="number" value="97"></label>
+                  <label>Temp °C<input id="temp" type="number" value="36.8" step="0.1"></label>
+                </div>
+                <button class="secondaryButton" id="vitals">Check vitals</button>
+              </div>
+            </div>
+            <p id="out" role="status"></p>
+          </section>
+        </div>
+
+        <aside class="rightColumn">
+          <section class="card">
+            <div class="metricImage" role="img" aria-label="Elderly person receiving care"></div>
+            <h2>Recent Alerts</h2>
+            <ul class="alertList" id="list"></ul>
+          </section>
+        </aside>
+      </div>
+
+      <section class="card historyCard" style="margin-top:24px">
+        <div class="historyToolbar">
+          <h2>Person Presence History</h2>
+        </div>
+        <p style="color:var(--muted);margin:6px 0 14px">Anonymous camera sessions only. This system counts people; it does not identify individuals.</p>
+        <div class="historyTableWrap">
+          <table class="historyTable">
+            <thead><tr><th>Arrival</th><th>Departure</th><th>Time present</th><th>People seen</th><th>Status</th></tr></thead>
+            <tbody id="presenceBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card historyCard" style="margin-top:24px">
+        <div class="historyToolbar">
+          <h2>Activity History</h2>
+          <button id="exportHistory" type="button">Export JSON</button>
+        </div>
+        <div class="historyTableWrap">
+          <table class="historyTable">
+            <thead><tr><th>Date &amp; time</th><th>Event</th><th>Level</th><th>Details</th></tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <aside class="featherPanel" id="featherPanel" aria-label="ElderGuard AI assistant">
+      <div class="featherHeader">
+        <strong><i data-feather="feather"></i> ElderGuard AI</strong>
+        <button id="featherClose" type="button" aria-label="Close assistant"><i data-feather="x"></i></button>
+      </div>
+      <div class="featherMessages" id="featherMessages" role="log" aria-live="polite">
+        <div class="featherMessage assistant">Hi, I’m ElderGuard AI. Ask me about alerts, presence, fall checks, vitals, camera use, or SOS.</div>
+      </div>
+      <form class="featherForm" id="featherForm">
+        <input id="featherInput" type="text" autocomplete="off" placeholder="Ask ElderGuard AI..." aria-label="Message ElderGuard AI">
+        <button type="submit" aria-label="Send message"><i data-feather="send"></i></button>
+      </form>
+    </aside>
+    <button class="featherButton" id="featherOpen" type="button" aria-label="Open ElderGuard AI assistant">
+      <i data-feather="feather"></i>
+    </button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/feather-icons@4.29.2/dist/feather.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+
+    async function send(url, keys) {
+      const body = Object.fromEntries(keys.map(k => [k, $(k).value]));
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(body)
+        });
+        const result = await response.json();
+        if (result.error) $("out").textContent = result.error;
+        else if ("fall_probability" in result) $("out").textContent = `Fall probability: ${Math.round(result.fall_probability * 100)}%`;
+        else if (result.abnormal) $("out").textContent = result.abnormal.join(", ") || "Vitals within demo range";
+        else $("out").textContent = "Emergency SOS logged";
+        loadAlerts();
+      } catch {
+        $("out").textContent = "Server not reachable. Is app.py running?";
+      }
+    }
+
+    async function loadAlerts() {
+      try {
+        const alerts = await (await fetch("/api/alerts")).json();
+        const list = $("list");
+        if (!alerts.length) {
+          list.innerHTML = '<li class="emptyAlerts">No alerts right now</li>';
+          return;
+        }
+        list.replaceChildren(...alerts.map(alert => {
+          const li = document.createElement("li");
+          li.className = alert.level;
+          const dot = document.createElement("span");
+          dot.className = "alertDot";
+          const copy = document.createElement("span");
+          const time = document.createElement("span");
+          time.className = "alertTime";
+          time.textContent = alert.time;
+          copy.append(alert.text, time);
+          li.append(dot, copy);
+          return li;
+        }));
+      } catch {}
+    }
+
+    $("sos").onclick = () => send("/api/sos", []);
+    $("motion").onclick = () => send("/api/motion", ["peak_g", "stillness_s", "tilt_deg"]);
+    $("vitals").onclick = () => send("/api/vitals", ["hr", "spo2", "temp"]);
+    loadAlerts();
+    setInterval(loadAlerts, 3000);
+
+    let historyCache = [];
+
+    async function loadHistory() {
+      try {
+        historyCache = await (await fetch("/api/history")).json();
+        const body = $("historyBody");
+        if (!historyCache.length) {
+          body.innerHTML = '<tr><td colspan="4" style="color:var(--muted);text-align:center">No recorded history</td></tr>';
+          return;
+        }
+        body.replaceChildren(...historyCache.map(row => {
+          const tr = document.createElement("tr");
+          const time = document.createElement("td");
+          time.textContent = row.timestamp;
+          const type = document.createElement("td");
+          const typeBadge = document.createElement("span");
+          typeBadge.className = "historyType";
+          typeBadge.textContent = row.event_type;
+          type.append(typeBadge);
+          const level = document.createElement("td");
+          level.textContent = row.level;
+          const details = document.createElement("td");
+          details.textContent = row.text;
+          tr.append(time, type, level, details);
+          return tr;
+        }));
+      } catch {}
+    }
+
+    $("exportHistory").onclick = () => {
+      const blob = new Blob([JSON.stringify(historyCache, null, 2)], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `elderguard-history-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+    };
+    loadHistory();
+    setInterval(loadHistory, 10000);
+
+    function formatDuration(seconds) {
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const remainingSeconds = seconds % 60;
+      if (hours) return `${hours}h ${minutes}m`;
+      if (minutes) return `${minutes}m ${remainingSeconds}s`;
+      return `${remainingSeconds}s`;
+    }
+
+    async function loadPresence() {
+      try {
+        const sessions = await (await fetch("/api/presence")).json();
+        const body = $("presenceBody");
+        if (!sessions.length) {
+          body.innerHTML = '<tr><td colspan="5" style="color:var(--muted);text-align:center">No people detected yet</td></tr>';
+          return;
+        }
+        body.replaceChildren(...sessions.map(session => {
+          const row = document.createElement("tr");
+          [session.started_at, session.ended_at, formatDuration(session.duration_seconds),
+            session.max_people, session.active ? "Present now" : "Completed"
+          ].forEach((value, index) => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            if (index === 4 && session.active) cell.style.color = "var(--green)";
+            row.append(cell);
+          });
+          return row;
+        }));
+      } catch {}
+    }
+    loadPresence();
+    setInterval(loadPresence, 5000);
+
+    let stream = null;
+    let model = null;
+    let detecting = false;
+    let mediaRecorder = null;
+    let recordingChunks = [];
+    let recordingUrl = null;
+    let reportedPresenceCount = 0;
+    let missingSince = null;
+    let missingAlertSent = false;
+    let referenceFaceDescriptor = null;
+    let faceModelsReady = false;
+    let lastLiveMatchAt = 0;
+    const video = $("camera");
+    const canvas = $("overlay");
+    const ctx = canvas.getContext("2d");
+    const uploadedPhoto = $("uploadedPhoto");
+    const uploadedVideo = $("uploadedVideo");
+
+    function showUploadedMedia() {
+      $("cameraPlaceholder").hidden = true;
+      $("cameraShell").classList.add("hasCamera");
+      canvas.hidden = false;
+    }
+
+    function drawPeople(source, people) {
+      canvas.width = source.naturalWidth || source.videoWidth || source.width;
+      canvas.height = source.naturalHeight || source.videoHeight || source.height;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineWidth = 3;
+      ctx.font = "16px Segoe UI";
+      people.forEach(person => {
+        const [x, y, width, height] = person.bbox;
+        ctx.strokeStyle = "#55d6a0";
+        ctx.fillStyle = "#55d6a0";
+        ctx.strokeRect(x, y, width, height);
+        ctx.fillText(`Person ${Math.round(person.score * 100)}%`, x + 5, Math.max(20, y + 20));
+      });
+    }
+
+    async function ensureModel() {
+      if (!model) model = await cocoSsd.load({base: "lite_mobilenet_v2"});
+      return model;
+    }
+
+    async function ensureFaceModels() {
+      if (faceModelsReady) return true;
+      if (!window.faceapi) return false;
+      try {
+        const modelUrl = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model";
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),
+          faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl),
+          faceapi.nets.faceRecognitionNet.loadFromUri(modelUrl)
+        ]);
+        faceModelsReady = true;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function getFaceDescriptors(source) {
+      if (!(await ensureFaceModels())) return null;
+      const options = new faceapi.TinyFaceDetectorOptions({inputSize: 512, scoreThreshold: 0.5});
+      const results = await faceapi.detectAllFaces(source, options)
+        .withFaceLandmarks()
+        .withFaceDescriptors();
+      return results;
+    }
+
+    async function getPrimaryFaceDescriptor(source) {
+      const faces = await getFaceDescriptors(source);
+      if (!faces || !faces.length) return null;
+      faces.sort((a, b) =>
+        b.detection.box.width * b.detection.box.height -
+        a.detection.box.width * a.detection.box.height
+      );
+      return faces[0].descriptor;
+    }
+
+    function loadLocalImage(url) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = url;
+      });
+    }
+
+    async function compareLiveFaceToReference(force = false) {
+      if (!referenceFaceDescriptor || !stream) return;
+      const now = Date.now();
+      if (!force && now - lastLiveMatchAt < 900) return;
+      lastLiveMatchAt = now;
+      try {
+        const faces = await getFaceDescriptors(video);
+        if (!faces) {
+          $("matchResult").textContent = "Face matching is unavailable. Check your internet connection and reload the page.";
+          $("matchResult").classList.add("visible");
+          return;
+        }
+        if (!faces.length) {
+          $("matchResult").textContent = "No clear face detected in the webcam. Face the camera with good lighting.";
+          $("matchResult").classList.add("visible");
+          return;
+        }
+        const bestMatch = faces
+          .map(face => ({
+            distance: faceapi.euclideanDistance(referenceFaceDescriptor, face.descriptor)
+          }))
+          .sort((a, b) => a.distance - b.distance)[0];
+        const score = Math.round(Math.max(0, Math.min(100, (1 - bestMatch.distance / 0.60) * 100)));
+        const verdict = bestMatch.distance <= 0.60 ? "Likely same person" : "No reliable match";
+        $("matchResult").textContent = `${verdict} — face similarity score ${score}% (distance ${bestMatch.distance.toFixed(2)}; similarity score, not verified identity)`;
+        $("matchResult").classList.add("visible");
+      } catch {
+        $("matchResult").textContent = "Face comparison failed. Check that the face models downloaded, then reload and try again.";
+        $("matchResult").classList.add("visible");
+      }
+    }
+
+    async function compareLiveWebcamReference(force = false) {
+      if (!referenceFaceDescriptor) return;
+      if (!stream || video.hidden || video.readyState < 2) {
+        $("matchResult").textContent = "Reference person loaded. Start the webcam to compare live.";
+        $("matchResult").classList.add("visible");
+        return;
+      }
+      try {
+        await compareLiveFaceToReference(force);
+      } catch {
+        $("matchResult").textContent = "The live webcam could not be compared.";
+        $("matchResult").classList.add("visible");
+      }
+    }
+
+    async function detectUploadedSource(source, label) {
+      try {
+        const detector = await ensureModel();
+        const predictions = await detector.detect(source);
+        const people = predictions.filter(item => item.class === "person" && item.score >= .60);
+        if (!stream) drawPeople(source, people);
+        const count = people.length;
+        $("cameraStatus").className = count ? "ok" : "warn";
+        const averageAccuracy = count
+          ? Math.round(people.reduce((total, person) => total + person.score, 0) / count * 100)
+          : 0;
+        $("cameraStatus").textContent = count
+          ? `${count} person${count === 1 ? "" : "s"} detected in ${label} — detection confidence ${averageAccuracy}%`
+          : `0 people detected in ${label} — detection confidence 0%`;
+        await fetch("/api/record", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            level: "info",
+            event_type: "detection",
+            text: `${count} person(s) detected in uploaded ${label}`
+          })
+        }).catch(() => {});
+        loadHistory();
+      } catch {
+        $("cameraStatus").className = "warn";
+        $("cameraStatus").textContent = "Detection could not process this media";
+      }
+    }
+
+    async function reportPresence(count) {
+      if (count === reportedPresenceCount) return;
+      reportedPresenceCount = count;
+      try {
+        await fetch("/api/presence", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({person_count: count})
+        });
+        loadPresence();
+        loadHistory();
+      } catch {}
+    }
+
+    async function detectLoop() {
+      if (!detecting || !model) return;
+      if (video.readyState >= 2) {
+        const predictions = await model.detect(video);
+        const people = predictions.filter(item => item.class === "person" && item.score >= .60);
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.lineWidth = 3;
+        ctx.font = "16px Segoe UI";
+        people.forEach(person => {
+          const [x, y, width, height] = person.bbox;
+          ctx.strokeStyle = "#55d6a0";
+          ctx.fillStyle = "#55d6a0";
+          ctx.strokeRect(x, y, width, height);
+          ctx.fillText(`Person ${Math.round(person.score * 100)}%`, x + 5, Math.max(20, y + 20));
+        });
+        const count = people.length;
+        if (referenceFaceDescriptor) {
+          await compareLiveFaceToReference();
+        }
+        $("cameraStatus").className = count ? "ok" : "warn";
+        const averageAccuracy = count
+          ? Math.round(people.reduce((total, person) => total + person.score, 0) / count * 100)
+          : 0;
+        $("cameraStatus").textContent = count
+          ? `${count} person${count === 1 ? "" : "s"} detected — detection confidence ${averageAccuracy}%`
+          : `No person detected — detection confidence ${averageAccuracy}%`;
+
+        if (!count) {
+          if (!missingSince) missingSince = Date.now();
+          if (Date.now() - missingSince >= 10000 && !missingAlertSent) {
+            missingAlertSent = true;
+            await reportPresence(0);
+            await fetch("/api/detection", {
+              method: "POST",
+              headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({person_count: 0})
+            });
+            loadAlerts();
+          }
+        } else {
+          missingSince = null;
+          missingAlertSent = false;
+          await reportPresence(count);
+        }
+      }
+      requestAnimationFrame(detectLoop);
+    }
+
+    $("cameraToggle").onclick = async () => {
+      if (detecting) {
+        if (mediaRecorder?.state === "recording") mediaRecorder.stop();
+        await reportPresence(0);
+        detecting = false;
+        stream?.getTracks().forEach(track => track.stop());
+        stream = null;
+        video.srcObject = null;
+        video.hidden = true;
+        canvas.hidden = true;
+        $("cameraPlaceholder").hidden = false;
+        $("cameraShell").classList.remove("hasCamera");
+        $("cameraToggle").textContent = "Start webcam";
+        $("cameraToggle").classList.remove("stop");
+        $("recordButton").disabled = true;
+        $("capturePhoto").disabled = true;
+        $("matchNow").disabled = true;
+        $("recordButton").classList.remove("active");
+        $("recordButton").textContent = "● Start recording";
+        $("cameraStatus").className = "";
+        $("cameraStatus").textContent = "Camera stopped";
+        return;
+      }
+
+      try {
+        $("cameraStatus").textContent = "Requesting camera access...";
+        uploadedPhoto.hidden = true;
+        uploadedVideo.pause();
+        uploadedVideo.hidden = true;
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {facingMode: "user", width: {ideal: 1280}, height: {ideal: 720}},
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        video.hidden = false;
+        canvas.hidden = false;
+        $("cameraPlaceholder").hidden = true;
+        $("cameraShell").classList.add("hasCamera");
+        $("cameraStatus").textContent = "Loading human detector...";
+        model = await cocoSsd.load({base: "lite_mobilenet_v2"});
+        detecting = true;
+        $("cameraToggle").textContent = "Stop webcam";
+        $("cameraToggle").classList.add("stop");
+        $("recordButton").disabled = false;
+        $("matchNow").disabled = !referenceFaceDescriptor;
+        $("capturePhoto").disabled = false;
+        $("cameraStatus").textContent = "Camera active";
+        await fetch("/api/record", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({level:"info", event_type:"camera", text:"Webcam monitoring started"})
+        }).catch(() => {});
+        loadHistory();
+        detectLoop();
+      } catch {
+        detecting = false;
+        stream?.getTracks().forEach(track => track.stop());
+        stream = null;
+        $("cameraStatus").className = "warn";
+        $("cameraStatus").textContent = "Camera unavailable. Allow camera access and use localhost.";
+      }
+    };
+
+    $("recordButton").onclick = async () => {
+      if (!stream) return;
+      if (mediaRecorder?.state === "recording") {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!window.MediaRecorder) {
+        $("recordStatus").textContent = "Recording is not supported by this browser";
+        return;
+      }
+      recordingChunks = [];
+      const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
+        .find(type => MediaRecorder.isTypeSupported(type)) || "";
+      mediaRecorder = new MediaRecorder(stream, mimeType ? {mimeType} : undefined);
+      mediaRecorder.ondataavailable = event => {
+        if (event.data.size) recordingChunks.push(event.data);
+      };
+      mediaRecorder.onstop = () => {
+        if (!recordingChunks.length) return;
+        if (recordingUrl) URL.revokeObjectURL(recordingUrl);
+        recordingUrl = URL.createObjectURL(new Blob(recordingChunks, {type: "video/webm"}));
+        $("downloadRecording").disabled = false;
+        $("recordStatus").textContent = "Recording saved locally";
+        $("recordButton").classList.remove("active");
+        $("recordButton").textContent = "● Start recording";
+        fetch("/api/record", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({level:"info", event_type:"recording", text:"Camera recording completed"})
+        }).catch(() => {});
+        loadHistory();
+      };
+      mediaRecorder.start();
+      $("recordButton").classList.add("active");
+      $("recordButton").textContent = "■ Stop recording";
+      $("recordStatus").textContent = "Recording...";
+    };
+
+    $("downloadRecording").onclick = () => {
+      if (!recordingUrl) return;
+      const link = document.createElement("a");
+      link.href = recordingUrl;
+      link.download = `elderguard-${new Date().toISOString().replace(/[:.]/g, "-")}.webm`;
+      link.click();
+    };
+
+    $("capturePhoto").onclick = async () => {
+      if (!stream || !video.videoWidth) return;
+      const capture = document.createElement("canvas");
+      capture.width = video.videoWidth;
+      capture.height = video.videoHeight;
+      capture.getContext("2d").drawImage(video, 0, 0, capture.width, capture.height);
+      const photoLoaded = new Promise((resolve, reject) => {
+        uploadedPhoto.onload = resolve;
+        uploadedPhoto.onerror = reject;
+      });
+      uploadedPhoto.src = capture.toDataURL("image/jpeg", .92);
+      uploadedPhoto.hidden = Boolean(stream);
+      video.hidden = false;
+      uploadedVideo.hidden = true;
+      showUploadedMedia();
+      await photoLoaded;
+      await detectUploadedSource(uploadedPhoto, "photo");
+    };
+
+    $("photoUpload").onchange = async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) return;
+      if (uploadedPhoto.src.startsWith("blob:")) URL.revokeObjectURL(uploadedPhoto.src);
+      video.hidden = !stream;
+      uploadedVideo.hidden = true;
+      const photoLoaded = new Promise((resolve, reject) => {
+        uploadedPhoto.onload = resolve;
+        uploadedPhoto.onerror = reject;
+      });
+      uploadedPhoto.src = URL.createObjectURL(file);
+      uploadedPhoto.hidden = Boolean(stream);
+      showUploadedMedia();
+      await photoLoaded;
+      await detectUploadedSource(uploadedPhoto, "photo");
+    };
+
+    $("videoUpload").onchange = event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("video/")) return;
+      if (uploadedVideo.src) URL.revokeObjectURL(uploadedVideo.src);
+      uploadedVideo.src = URL.createObjectURL(file);
+      uploadedVideo.hidden = false;
+      uploadedPhoto.hidden = true;
+      video.hidden = true;
+      showUploadedMedia();
+      canvas.hidden = true;
+      $("cameraStatus").textContent = "Video uploaded — play it to scan frames";
+      fetch("/api/record", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          level: "info",
+          event_type: "upload",
+          text: `Recording uploaded: ${file.name}`
+        })
+      }).catch(() => {});
+      loadHistory();
+    };
+
+    $("referenceUpload").onchange = async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type.startsWith("video/");
+      if (!isImage && !isVideo) return;
+      referenceFaceDescriptor = null;
+      $("matchNow").disabled = true;
+      $("matchResult").textContent = "Loading reference and locating a clear face...";
+      $("matchResult").classList.add("visible");
+
+      if (isImage) {
+        const referenceUrl = URL.createObjectURL(file);
+        try {
+          const image = await loadLocalImage(referenceUrl);
+          referenceFaceDescriptor = await getPrimaryFaceDescriptor(image);
+          $("matchNow").disabled = !referenceFaceDescriptor || !stream;
+          $("matchResult").textContent = referenceFaceDescriptor
+            ? stream
+              ? "Reference face loaded. Select Compare now."
+              : "Reference face loaded. Start the webcam to compare."
+            : faceModelsReady
+              ? "No clear face found in the reference image. Use a front-facing, well-lit image."
+              : "Face matching models could not load. Check internet access and try again.";
+          $("matchResult").classList.add("visible");
+        } catch {
+          $("matchResult").textContent = "The reference image could not be loaded.";
+          $("matchResult").classList.add("visible");
+        } finally {
+          URL.revokeObjectURL(referenceUrl);
+        }
+        return;
+      }
+
+      const referenceVideo = document.createElement("video");
+      const referenceVideoUrl = URL.createObjectURL(file);
+      referenceVideo.muted = true;
+      referenceVideo.playsInline = true;
+      referenceVideo.src = referenceVideoUrl;
+      referenceVideo.onloadeddata = async () => {
+        try {
+          await referenceVideo.play();
+          if (!(await ensureFaceModels())) throw new Error("Face models unavailable");
+          let attempts = 0;
+          const captureReferenceFrame = async () => {
+            try {
+              if (referenceVideo.readyState < 2 || referenceVideo.ended || attempts >= 20) {
+                referenceVideo.pause();
+                if (!referenceFaceDescriptor) {
+                  $("matchResult").textContent = "Could not find a clear face in the video. Try a video with a visible, front-facing person.";
+                  $("matchResult").classList.add("visible");
+                }
+                URL.revokeObjectURL(referenceVideoUrl);
+                return;
+              }
+              attempts++;
+              referenceFaceDescriptor = await getPrimaryFaceDescriptor(referenceVideo);
+              if (referenceFaceDescriptor) {
+                $("matchNow").disabled = !stream;
+                $("matchResult").textContent = stream
+                  ? "Reference face loaded from video. Select Compare now."
+                  : "Reference face loaded from video. Start the webcam to compare.";
+                $("matchResult").classList.add("visible");
+                referenceVideo.pause();
+                URL.revokeObjectURL(referenceVideoUrl);
+                return;
+              }
+              setTimeout(captureReferenceFrame, 500);
+            } catch {
+              $("matchResult").textContent = "Could not scan the reference video. Check that the face models downloaded, then try again.";
+              $("matchResult").classList.add("visible");
+              referenceVideo.pause();
+              URL.revokeObjectURL(referenceVideoUrl);
+            }
+          };
+          setTimeout(captureReferenceFrame, 500);
+        } catch {
+          $("matchResult").textContent = "The reference video could not be processed.";
+          $("matchResult").classList.add("visible");
+          URL.revokeObjectURL(referenceVideoUrl);
+        }
+      };
+      referenceVideo.onerror = () => {
+        $("matchResult").textContent = "The reference video could not be decoded by this browser.";
+        $("matchResult").classList.add("visible");
+        URL.revokeObjectURL(referenceVideoUrl);
+      };
+    };
+
+    $("matchNow").onclick = async () => {
+      if (!referenceFaceDescriptor) {
+        $("matchResult").textContent = "Upload a clear, front-facing reference photo or video first.";
+        $("matchResult").classList.add("visible");
+        return;
+      }
+      $("matchResult").textContent = "Comparing with live webcam...";
+      $("matchResult").classList.add("visible");
+      await compareLiveWebcamReference(true);
+    };
+
+    let uploadedVideoScanning = false;
+    uploadedVideo.onplay = async () => {
+      if (uploadedVideoScanning) return;
+      uploadedVideoScanning = true;
+      canvas.hidden = false;
+      try {
+        const detector = await ensureModel();
+        async function scanUploadedFrame() {
+          if (uploadedVideo.paused || uploadedVideo.ended || uploadedVideo.hidden) {
+            uploadedVideoScanning = false;
+            return;
+          }
+          if (uploadedVideo.readyState >= 2) {
+            const predictions = await detector.detect(uploadedVideo);
+            const people = predictions.filter(item => item.class === "person" && item.score >= .70);
+            drawPeople(uploadedVideo, people);
+            const count = people.length;
+            $("cameraStatus").className = count ? "ok" : "warn";
+            const averageAccuracy = count
+              ? Math.round(people.reduce((total, person) => total + person.score, 0) / count * 100)
+              : 0;
+            $("cameraStatus").textContent = `${count} person${count === 1 ? "" : "s"} detected in uploaded video — detection confidence ${averageAccuracy}%`;
+          }
+          setTimeout(scanUploadedFrame, 700);
+        }
+        scanUploadedFrame();
+      } catch {
+        uploadedVideoScanning = false;
+        $("cameraStatus").textContent = "Video detection unavailable";
+      }
+    };
+
+    $("clearMedia").onclick = () => {
+      if (uploadedPhoto.src.startsWith("blob:")) URL.revokeObjectURL(uploadedPhoto.src);
+      uploadedPhoto.removeAttribute("src");
+      uploadedPhoto.hidden = true;
+      uploadedVideo.pause();
+      uploadedVideo.hidden = true;
+      if (uploadedVideo.src) URL.revokeObjectURL(uploadedVideo.src);
+      uploadedVideo.removeAttribute("src");
+      uploadedVideo.load();
+      canvas.hidden = true;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      $("matchResult").textContent = "";
+      $("matchResult").classList.remove("visible");
+      referenceFaceDescriptor = null;
+      $("matchNow").disabled = true;
+      $("cameraShell").classList.remove("hasCamera");
+      $("cameraPlaceholder").hidden = false;
+      $("cameraStatus").className = "";
+      if (stream) {
+        video.hidden = false;
+        $("cameraPlaceholder").hidden = true;
+        $("cameraShell").classList.add("hasCamera");
+        canvas.hidden = false;
+      }
+      $("cameraStatus").textContent = stream ? "Camera active" : "Camera stopped";
+    };
+
+    if (window.feather) feather.replace();
+
+    $("featherOpen").onclick = () => {
+      $("featherPanel").classList.add("open");
+      $("featherOpen").setAttribute("aria-expanded", "true");
+      $("featherInput").focus();
+    };
+    $("featherClose").onclick = () => {
+      $("featherPanel").classList.remove("open");
+      $("featherOpen").setAttribute("aria-expanded", "false");
+      $("featherOpen").focus();
+    };
+    $("featherForm").onsubmit = async event => {
+      event.preventDefault();
+      const input = $("featherInput");
+      const message = input.value.trim();
+      if (!message) return;
+      const messages = $("featherMessages");
+      const userMessage = document.createElement("div");
+      userMessage.className = "featherMessage user";
+      userMessage.textContent = message;
+      messages.append(userMessage);
+      input.value = "";
+      messages.scrollTop = messages.scrollHeight;
+      try {
+        const response = await fetch("/api/assistant", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({message})
+        });
+        const result = await response.json();
+        const assistantMessage = document.createElement("div");
+        assistantMessage.className = "featherMessage assistant";
+        assistantMessage.textContent = result.reply || "I couldn’t process that request.";
+        messages.append(assistantMessage);
+      } catch {
+        const assistantMessage = document.createElement("div");
+        assistantMessage.className = "featherMessage assistant";
+        assistantMessage.textContent = "The server is not reachable. Start app.py and try again.";
+        messages.append(assistantMessage);
+      }
+      messages.scrollTop = messages.scrollHeight;
+    };
+  </script>
+</body>
+</html>
